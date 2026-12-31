@@ -270,7 +270,7 @@ var PL=[];
 (function(){var cnt={};REAL.players.forEach(function(r,i){var k=r[1]+r[2];cnt[k]=(cnt[k]||0);PL.push({id:i,name:r[0],club:r[1],role:r[2],slot:cnt[k]++,start:!!r[3],q:r[4],src:r[5]?"E":"H",role0:r[2]})})})();
 var CLUBSTR=CLUBS.map(function(){return .3+.7*R()});
 /* partite giocate e statistiche per giornata */
-var PLAYED=8,NEXT=10;
+var PLAYED=10,NEXT=11;
 var ST={};PL.forEach(function(p){ST[p.id]=[null]});
 var LAM={kp:{P:.02,D:.35,C:1.2,A:.9},so:{P:0,D:.25,C:.6,A:1.3},tk:{P:0,D:2.2,C:1.8,A:.7},dw:{P:.5,D:4.5,C:4,A:3.5}};
 var R2s=987654321;function R2(){R2s=(R2s*1664525+1013904223)%4294967296;return R2s/4294967296}
@@ -476,7 +476,7 @@ function votoOf(rec,role){
   var s=.10*rec.kp+.12*rec.so+.04*rec.tk+.025*rec.dw+.10*rec.sv-BASESHIFT[role];
   s=clamp(s,-O.maxShift,O.maxShift);
   var v=6+s+rec.res*O.resShift;
-  return Math.round(v*4)/4;
+  return Math.round(v*2)/2;
 }
 function bonusOf(rec,role){
   var b=O.bon,x=rec.gol*(role==="P"?b.goalGK:b.goal)+rec.ass*b.assist+rec.rigP*b.penSaved+rec.rigS*b.penMissed+rec.og*b.og+rec.amm*b.yellow+rec.esp*b.red;
@@ -538,14 +538,14 @@ function agg(id){
   return{pr:pr,min:min,g:g,a:a,am:am,es:es,mv:n?sv/n:null,fm:n?fv/n:null};
 }
 /* ---------- interfaccia ---------- */
-var TABS=[["dashboard","Dashboard"],["formazione","Formazione"],["live","Partita in corso"],["rose","Rose"],["svincolati","Svincolati"],["statistiche","Statistiche"],["calendario","Calendario"],["classifica","Classifica"],["squadra","La squadra"],["mercato","Draft e scambi"],["albo","Albo d'oro"],["regolamento","Regolamento"],["asta","Asta"],["giocatori","Giocatori"],["ruoli","Ruoli giocatori"],["logform","Log formazioni"],["sched","Calendario partite"],["admin","Menu admin"],["account","Account"]];
+var TABS=[["dashboard","Dashboard"],["formazione","Formazione"],["live","Partita in corso"],["rose","Rose"],["svincolati","Svincolati"],["statistiche","Statistiche"],["calendario","Calendario"],["classifica","Classifica"],["squadra","La squadra"],["mercato","Draft e scambi"],["notizie","Notizie"],["albo","Albo d'oro"],["regolamento","Regolamento"],["asta","Asta"],["giocatori","Giocatori"],["ruoli","Ruoli giocatori"],["logform","Log formazioni"],["sched","Calendario partite"],["admin","Menu admin"],["account","Account"]];
 var KO="20:45";
 function deadline(md){var c=CAL[md-1],mo=+c.a.slice(5,7);return new Date(c.a+"T"+KO+":00"+((mo>=4&&mo<=10)?"+02:00":"+01:00")).getTime()}
 function nowT(){return Date.now()+(UI.off||0)}
 function locked(){return nowT()>=deadline(NEXT)}
 function fmtDT(t){return new Date(t).toLocaleString("it-IT",{timeZone:"Europe/Rome",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"})}
 function cdTxt(ms){ms=Math.max(0,ms);var x=Math.floor(ms/1000),d=Math.floor(x/86400),h=Math.floor(x%86400/3600),m=Math.floor(x%3600/60);return (d?d+"g ":"")+("0"+h).slice(-2)+"h "+("0"+m).slice(-2)+"m "+("0"+(x%60)).slice(-2)+"s"}
-var LULOG={},SENT={};
+var NEWS=[],DRF={};var LULOG={},SENT={};
 (function(){var dl=deadline(NEXT);LULOG[1]={at:dl-2.3*864e5,by:"Luca",adm:false,late:false,n:6};LULOG[2]={at:dl-5.6*36e5,by:"Giulia",adm:false,late:false,n:3};LULOG[5]={at:dl-1.1*864e5,by:"Michele",adm:true,late:false,n:1};LULOG[0]={at:dl-3.2*864e5,by:"Michele",adm:false,late:false,n:2};Object.keys(LULOG).forEach(function(k){SENT[k]=snap(NEXTLU[k])})})();
 function snap(l){return JSON.parse(JSON.stringify(l))}
 function dirty(t){return !SENT[t]||JSON.stringify(SENT[t])!==JSON.stringify(NEXTLU[t])}
@@ -772,6 +772,8 @@ VIEWS.dashboard=function(){
   var h='<div class="tcard" style="margin-bottom:12px">'+shirtSVG(t.prof,76)+'<div class="t2"><h1 style="margin:0">'+esc(t.n)+'</h1><p class="lead" style="margin:0">'+(o?esc(o.name||o.email)+' · ':'')+(t.prof.stadium?esc(t.prof.stadium)+(t.prof.city?', '+esc(t.prof.city):'')+' · ':'')+'Stagione 2026/27 · Regular season</p></div><div style="margin-left:auto">'+crestHTML(ME,60)+'</div></div>';
   h+='<div class="panel"><div class="kpis"><div><b>'+pos+'°</b><span>in classifica</span></div><div><b>'+me.pt+'</b><span>punti</span></div><div><b>'+me.g+'</b><span>partite</span></div><div><b>'+f1(me.fp)+'</b><span>fantapunti totali</span></div><div><b>'+f1(me.fm)+'</b><span>FM media</span></div></div>';
   h+='<p class="muted" style="margin:0 0 4px">Forma (ultime 5, con i punti fatti)</p><div class="row" style="margin:0">'+me.form.slice(-5).map(function(x){return '<div style="text-align:center"><span class="pill '+(x[0]==="V"?"ok":x[0]==="N"?"warn":"bad")+'">'+x[0]+'</span><br><b>'+f1(x[1])+'</b><br><span class="muted" style="font-size:12px">G'+x[2]+'</span></div>'}).join("")+'</div></div>';
+  h+='<div class="row" style="margin:0 0 12px"><button data-act="goto" data-v="squadra">Personalizza maglia, stadio e stemma</button><button data-act="mystats">Statistiche della mia squadra</button><button data-act="goto" data-v="notizie">Notizie e probabili formazioni</button><button data-act="goto" data-v="mercato">Calendario dei draft</button></div>';
+  h+=draftPanel();
   var cur=pairs(LIVEMD).filter(function(q){return q[0]===ME||q[1]===ME})[0],last=results(PLAYED).filter(function(m){return m.h===ME||m.a===ME})[0],nx=pairs(NEXT).filter(function(q){return q[0]===ME||q[1]===ME})[0];
   h+='<div class="grid2"><div class="panel"><h2>Giornata in corso · '+LIVEMD+'ª</h2>'+(cur?'<div class="match"><div class="t r">'+tmk(cur[0],22,1)+'</div><div class="s">vs</div><div class="t">'+tmk(cur[1],22)+'</div></div><button class="primary" data-act="goto" data-v="live">Live in corso</button>':'<p class="muted">Riposi.</p>')+'</div>';
   h+='<div class="panel"><h2>Ultima giornata · '+PLAYED+'ª</h2>'+(last?'<div class="match"><div class="t r">'+tmk(last.h,22,1)+'</div><div class="s">'+last.gh+' – '+last.ga+'<small>'+f1(last.sh)+' · '+f1(last.sa)+'</small></div><div class="t">'+tmk(last.a,22)+'</div></div>':'')+'<button data-act="goto" data-v="calendario">Vai al calendario</button></div></div>';
@@ -848,12 +850,39 @@ var EVT=(function(){
 var EVK={asta:["Asta","acc"],camp:["Campionato",""],jolly:["Draft Jolly","ok"],scambi:["Scambi","warn"],inf:["Infortuni","warn"],draft:["Draft","ok"],info:["Info",""]};
 function evDate(e){var o={timeZone:"Europe/Rome",day:"numeric",month:"short"},a=new Date(e.a).toLocaleDateString("it-IT",o),b=new Date(e.b).toLocaleDateString("it-IT",o),hm=function(t){return new Date(t).toLocaleTimeString("it-IT",{timeZone:"Europe/Rome",hour:"2-digit",minute:"2-digit"})};
   var ta=hm(e.a)!=="00:00"?" "+hm(e.a):"";return a===b?a+ta:a+ta+" – "+b+(hm(e.b)!=="23:59"?" "+hm(e.b):"")}
+
+/* Draft: situazione per squadra, notizie */
+function girone(d){return d<romeT("2027-01-14")?"andata":d<romeT("2027-03-18")?"ritorno":"finale"}
+function draftPanel(){
+  var now=nowT(),up=EVT.filter(function(e){return e.b>now&&(e.k==="draft"||e.k==="inf"||e.k==="jolly"||e.k==="asta"||e.k==="scambi")}).slice(0,5),R=DRF[ME]||{inf:{},jolly:[]},jol=EVT.filter(function(e){return e.k==="jolly"})[0],jo=jol&&now>=jol.a&&now<=jol.b;
+  var h='<div class="panel"><h2>Draft e mercato</h2><div class="row" style="margin:0 0 8px"><span class="pill '+(jo?'ok':'')+'">Draft Jolly '+(jo?'aperto fino al '+new Date(jol.b).toLocaleDateString("it-IT",{day:"numeric",month:"long"}):'chiuso')+'</span><span class="pill">Jolly usati: '+R.jolly.length+'</span>';
+  ["andata","ritorno","finale"].forEach(function(g){var u=R.inf[g];h+='<span class="pill '+(u?'warn':'ok')+'">Infortuni '+g+': '+(u?'usato ('+esc(u.n)+')':'disponibile')+'</span>'});
+  h+='</div><div class="tbl"><table><tr><th>Quando</th><th>Evento</th></tr>';
+  up.forEach(function(e){h+='<tr><td>'+evDate(e)+'</td><td>'+esc(e.t)+'</td></tr>'});
+  return h+'</table></div><p class="muted" style="margin:6px 0 0">Le chiamate di Draft Jolly e Draft Infortuni le registra l\'organizzatore dalla pagina Draft e scambi.</p></div>';
+}
+function gnews(q,site){return "https://www.google.com/search?tbm=nws&q="+encodeURIComponent(q+(site?" site:"+site:""))}
+VIEWS.notizie=function(){
+  var h='<h1>Notizie e probabili formazioni</h1><p class="lead">Le notizie dell\'organizzatore e i collegamenti alle fonti esterne per i giocatori della tua rosa. Le probabili formazioni e le notizie dei giornali si aprono sui rispettivi siti: l\'app non le copia.</p>';
+  h+='<div class="panel"><h2>Bacheca della lega</h2>';
+  if(!NEWS.length)h+='<p class="muted">Nessuna comunicazione per ora.</p>';
+  NEWS.forEach(function(n,i){h+='<div style="padding:8px 0;border-top:1px solid var(--line,#e3e8ef)"><b>'+esc(n.t)+'</b> <span class="muted">· '+fmtDT(n.at)+' · '+esc(n.by||"")+'</span>'+(n.x?'<p style="margin:4px 0 0;white-space:pre-wrap">'+esc(n.x)+'</p>':'')+(UI.admin?'<button data-act="newsdel" data-v="'+i+'">Elimina</button>':'')+'</div>'});
+  if(UI.admin)h+='<form class="fv" onsubmit="return false" style="max-width:520px;margin-top:10px"><label class="f">Titolo<input type="text" id="nw_t" maxlength="80"></label><label class="f">Testo<textarea id="nw_x" rows="3" maxlength="600"></textarea></label><button class="primary" type="button" data-act="newsadd">Pubblica</button></form>';
+  h+='</div><div class="panel"><h2>Probabili formazioni</h2><div class="row" style="margin:0"><a class="chip" target="_blank" rel="noopener noreferrer" href="https://www.fantacalcio.it/probabili-formazioni-serie-a">Serie A su fantacalcio.it</a><a class="chip" target="_blank" rel="noopener noreferrer" href="https://euroleghe.fantacalcio.it">Euroleghe</a></div></div>';
+  var ids=TEAMS[ME].roster.slice().sort(function(a,b){return PL[a].role<PL[b].role?-1:PL[a].role>PL[b].role?1:PL[a].name<PL[b].name?-1:1});
+  h+='<div class="panel tbl"><h2>Notizie sui giocatori della tua rosa</h2><table><tr><th>Giocatore</th><th>Club</th><th>Cerca notizie</th></tr>';
+  ids.forEach(function(id){var p=PL[id],q=p.name+" "+CLUBS[p.club][0],a=function(l,u){return '<a target="_blank" rel="noopener noreferrer" href="'+u+'">'+l+'</a>'};h+='<tr><td>'+badge(p.role)+esc(p.name)+'</td><td class="muted">'+CLUBS[p.club][0]+'</td><td>'+a("Tutte",gnews(q))+' · '+a("Gazzetta",gnews(q,"gazzetta.it"))+' · '+a("Corriere dello Sport",gnews(q,"corrieredellosport.it"))+' · '+a("Tuttosport",gnews(q,"tuttosport.com"))+'</td></tr>'});
+  return h+'</table></div>';
+};
 VIEWS.mercato=function(){
   var now=nowT(),f=UI.mf,list=EVT.filter(function(e){return f==="all"||e.k===f||(f==="draft"&&e.k==="jolly")}),nx=EVT.filter(function(e){return e.a>now&&e.k!=="info"&&e.k!=="camp"})[0];
   var h='<h1>Draft e scambi</h1><p class="lead">Il calendario del mercato 2026/27 secondo il regolamento: asta, draft periodici, Draft Jolly, Draft Infortuni, scambi e asta di riparazione.</p>';
   if(nx)h+='<div class="panel" style="border-color:var(--accent)"><div class="kpis"><div><b>'+Math.max(0,Math.ceil((nx.a-now)/86400000))+' g</b><span>al prossimo evento</span></div><div style="min-width:220px"><b style="font-size:20px">'+esc(nx.t)+'</b><span>'+evDate(nx)+'</span></div></div></div>';
   h+='<div class="row">'+[["all","Tutti"],["asta","Aste"],["draft","Draft"],["inf","Infortuni"],["scambi","Scambi"],["camp","Campionato"]].map(function(x){return '<button class="chip" data-act="mf" data-v="'+x[0]+'" aria-pressed="'+(f===x[0])+'">'+x[1]+'</button>'}).join("")+'<button data-act="ics" style="margin-left:auto">Scarica il calendario (.ics)</button></div>';
   h+='<div class="panel">'+list.map(function(e){var st=e.b<now?'past':'',k=EVK[e.k],live=e.a<=now&&now<=e.b;return '<div class="ev '+st+'"><div class="dt">'+evDate(e)+'</div><div><b>'+esc(e.t)+'</b><div class="muted">'+esc(e.det)+'</div>'+(e.warn?'<div class="warn" style="font-size:13px;margin-top:4px">'+esc(e.warn)+'</div>':'')+'</div><div><span class="pill '+(live?'ok':k[1])+'">'+(live?'in corso':st?'concluso':k[0])+'</span></div></div>'}).join("")+'</div>';
+  if(UI.admin){h+='<div class="panel"><h2>Registro chiamate Jolly e Infortuni</h2><form class="fv" onsubmit="return false" style="max-width:520px"><label class="f">Squadra<select id="dr_t">'+TEAMS.map(function(t){return '<option value="'+t.id+'">'+esc(t.n)+'</option>'}).join("")+'</select></label><label class="f">Tipo<select id="dr_k"><option value="jolly">Draft Jolly</option><option value="inf">Draft Infortuni</option></select></label><label class="f">Girone (solo per Infortuni)<select id="dr_g"><option value="andata">andata</option><option value="ritorno">ritorno</option><option value="finale">girone finale</option></select></label><label class="f">Giocatore chiamato<input type="text" id="dr_n" maxlength="60"></label><button class="primary" type="button" data-act="drfadd">Registra</button></form>';
+    var rows='';TEAMS.forEach(function(t){var R=DRF[t.id];if(!R)return;R.jolly.forEach(function(x,i){rows+='<tr><td>'+esc(t.n)+'</td><td>Jolly</td><td>'+esc(x.n)+'</td><td>'+fmtDT(x.at)+'</td><td><button data-act="drfdel" data-v="'+t.id+':jolly:'+i+'">Elimina</button></td></tr>'});Object.keys(R.inf).forEach(function(g){var x=R.inf[g];rows+='<tr><td>'+esc(t.n)+'</td><td>Infortuni '+g+'</td><td>'+esc(x.n)+'</td><td>'+fmtDT(x.at)+'</td><td><button data-act="drfdel" data-v="'+t.id+':inf:'+g+'">Elimina</button></td></tr>'})});
+    h+=rows?'<div class="tbl"><table><tr><th>Squadra</th><th>Tipo</th><th>Giocatore</th><th>Quando</th><th></th></tr>'+rows+'</table></div>':'<p class="muted">Nessuna chiamata registrata.</p>';h+='</div>'}
   return h+'<p class="muted">Gli orari sono quelli italiani. Per i Draft Infortuni vale la lista infortuni di Transfermarkt al momento della chiamata, con screenshot nella chat dedicata.</p>';
 };
 function icsText(){
@@ -948,13 +977,14 @@ function lgSel(ns){
    '<label class="f" style="flex-direction:row;align-items:center;gap:6px">Squadra<select data-bind="cl:'+ns+'" aria-label="Filtra per squadra"><option value="all">Tutte</option>'+cs.map(function(c){return '<option value="'+c.i+'"'+(String(cl)===String(c.i)?" selected":"")+'>'+esc(c.n)+'</option>'}).join("")+'</select></label>';
 }
 function roleChips(key,val){return '<button class="chip" data-act="'+key+'" data-v="all" aria-pressed="'+(val==="all")+'">Tutti</button>'+ROLES.map(function(r){return '<button class="chip" data-act="'+key+'" data-v="'+r+'" aria-pressed="'+(val===r)+'">'+RN[r]+'</button>'}).join("")}
+function fS(){return UI.fSort||"fm"}function fD(){return UI.fDir||-1}
 VIEWS.svincolati=function(){
-  var list=filt(freeList(),UI.fRole,UI.fQ,UI.fL,UI.fC).map(function(p){return{p:p,a:agg(p.id)}}).sort(function(a,b){return (b.a.fm||0)-(a.a.fm||0)});
+  var list=filt(freeList(),UI.fRole,UI.fQ,UI.fL,UI.fC).map(function(p){return{p:p,a:agg(p.id)}}).sort(function(a,b){var k=fS(),x=a.a[k],y=b.a[k];x=x==null?-1:x;y=y==null?-1:y;return fD()*(x-y)});
   var h='<h1>Svincolati</h1><p class="lead">I giocatori senza squadra. Si acquistano con il draft nella finestra dedicata: cedi un giocatore dello stesso ruolo, perdi i crediti con cui l\'hai pagato e il nuovo costa 1 credito. Vince chi chiama per primo. Il draft lo gestisce solo l\'organizzatore: apre e chiude la finestra e registra ogni acquisto.</p>';
   h+='<div class="row"><span class="pill '+(UI.draftOpen?'ok':'')+'">Finestra draft '+(UI.draftOpen?'aperta':'chiusa')+'</span>'+(UI.admin?'<button data-act="drafttoggle">'+(UI.draftOpen?'Chiudi la finestra':'Apri la finestra')+'</button>':'')+'<span class="pill">'+freeList().length+' svincolati</span>'+(UI.admin?'':'<span class="pill">Tuoi crediti: '+credits(ME)+'</span>')+'</div>';
   h+='<div class="row">'+roleChips("fRole",UI.fRole)+lgSel("f")+'<input type="text" id="fq" data-bind="fQ" placeholder="Cerca giocatore o club" value="'+esc(UI.fQ)+'" aria-label="Cerca"></div>';
-  h+='<div class="panel tbl"><table><tr><th>Giocatore</th><th>Club</th><th>Paese</th><th class="n">Pres.</th><th class="n">MV</th><th class="n">FM</th><th></th></tr>';
-  list.slice(0,60).forEach(function(x){h+='<tr><td>'+badge(x.p.role)+esc(x.p.name)+'</td><td class="muted">'+CLUBS[x.p.club][0]+'</td><td class="muted">'+CLUBS[x.p.club][1]+'</td><td class="n">'+x.a.pr+'</td><td class="n">'+f2(x.a.mv!=null?Math.round(x.a.mv*100)/100:null)+'</td><td class="n">'+f2(x.a.fm!=null?Math.round(x.a.fm*100)/100:null)+'</td><td>'+(UI.admin?'<button class="primary" data-act="buy" data-id="'+x.p.id+'"'+(UI.draftOpen?'':' disabled')+'>Registra draft</button>':'<span class="muted">chiama l\'organizzatore</span>')+'</td></tr>'});
+  h+='<div class="panel tbl"><table><tr><th>Giocatore</th><th>Club</th><th>Paese</th>'+[["pr","Pres."],["g","Gol"],["a","Assist"],["mv","MV"],["fm","FM"]].map(function(c){return '<th class="n sort" data-act="fsort" data-v="'+c[0]+'">'+c[1]+(fS()===c[0]?(fD()<0?" ↓":" ↑"):"")+'</th>'}).join("")+'<th></th></tr>';
+  list.slice(0,60).forEach(function(x){h+='<tr><td>'+badge(x.p.role)+esc(x.p.name)+'</td><td class="muted">'+CLUBS[x.p.club][0]+'</td><td class="muted">'+CLUBS[x.p.club][1]+'</td><td class="n">'+x.a.pr+'</td><td class="n">'+x.a.g+'</td><td class="n">'+x.a.a+'</td><td class="n">'+f2(x.a.mv!=null?Math.round(x.a.mv*100)/100:null)+'</td><td class="n vote">'+f2(x.a.fm!=null?Math.round(x.a.fm*100)/100:null)+'</td><td>'+(UI.admin?'<button class="primary" data-act="buy" data-id="'+x.p.id+'"'+(UI.draftOpen?'':' disabled')+'>Registra draft</button>':'<span class="muted">chiama l\'organizzatore</span>')+'</td></tr>'});
   h+='</table></div>';
   if(list.length>60)h+='<p class="muted">Primi 60 di '+list.length+'. Affina la ricerca.</p>';
   return h;
@@ -962,10 +992,10 @@ VIEWS.svincolati=function(){
 /* Statistiche */
 VIEWS.statistiche=function(){
   var cols=[["pr","Pres."],["min","Min."],["g","Gol"],["a","Assist"],["am","Amm."],["es","Esp."],["mv","MV"],["fm","FM"]];
-  var list=filt(PL,UI.sRole,UI.sQ,UI.sL,UI.sC).map(function(p){return{p:p,a:agg(p.id)}});
+  var list=filt(PL,UI.sRole,UI.sQ,UI.sL,UI.sC).filter(function(p){return !UI.sMine||(OWN[p.id]&&OWN[p.id].team===ME)}).map(function(p){return{p:p,a:agg(p.id)}});
   list.sort(function(x,y){var a=x.a[UI.sSort],b=y.a[UI.sSort];a=a==null?-1:a;b=b==null?-1:b;return UI.sDir*(a-b)});
   var h='<h1>Statistiche</h1><p class="lead">Dati delle prime '+PLAYED+' giornate, per tutti i giocatori. MV è la media dei voti, FM la fantamedia con i bonus. Clicca su una colonna per ordinare.</p>';
-  h+='<div class="row">'+roleChips("sRole",UI.sRole)+lgSel("s")+'<input type="text" id="sq" data-bind="sQ" placeholder="Cerca giocatore o club" value="'+esc(UI.sQ)+'" aria-label="Cerca"></div>';
+  h+='<div class="row"><button class="chip" data-act="smine" aria-pressed="'+!!UI.sMine+'">La mia rosa</button>'+roleChips("sRole",UI.sRole)+lgSel("s")+'<input type="text" id="sq" data-bind="sQ" placeholder="Cerca giocatore o club" value="'+esc(UI.sQ)+'" aria-label="Cerca"></div>';
   h+='<div class="panel tbl"><table><tr><th>Giocatore</th><th>Club</th><th>Squadra</th>'+cols.map(function(c){return '<th class="n sort" data-act="sort" data-v="'+c[0]+'">'+c[1]+(UI.sSort===c[0]?(UI.sDir<0?" ↓":" ↑"):"")+'</th>'}).join("")+'</tr>';
   list.slice(0,60).forEach(function(x){var o=OWN[x.p.id],a=x.a;h+='<tr><td>'+badge(x.p.role)+esc(x.p.name)+'</td><td class="muted">'+CLUBS[x.p.club][0]+'</td><td class="muted">'+(o?tmk(o.team,18):'svincolato')+'</td><td class="n">'+a.pr+'</td><td class="n">'+a.min+'</td><td class="n">'+a.g+'</td><td class="n">'+a.a+'</td><td class="n">'+a.am+'</td><td class="n">'+a.es+'</td><td class="n">'+f2(a.mv!=null?Math.round(a.mv*100)/100:null)+'</td><td class="n vote">'+f2(a.fm!=null?Math.round(a.fm*100)/100:null)+'</td></tr>'});
   return h+'</table></div><p class="muted">Primi 60 di '+list.length+'.</p>';
@@ -1095,6 +1125,13 @@ document.addEventListener("click",function(e){
   if(a==="rteam"){UI.rteam=id}
   else if(a==="fRole"){UI.fRole=v}
   else if(a==="sRole"){UI.sRole=v}
+  else if(a==="fsort"){if(fS()===v)UI.fDir=-fD();else{UI.fSort=v;UI.fDir=-1}}
+  else if(a==="mystats"){UI.sMine=true;if(location.hash==="#statistiche")render();else location.hash="#statistiche";return}
+  else if(a==="smine"){UI.sMine=!UI.sMine}
+  else if(a==="drfadd"){if(!UI.admin)return;var tt=+val("dr_t"),ty=val("dr_k"),nt=val("dr_n").trim();if(!nt){toast("Scrivi il giocatore chiamato");return}DRF[tt]=DRF[tt]||{inf:{},jolly:[]};if(ty==="jolly")DRF[tt].jolly.push({n:nt,at:nowT()});else{var g=val("dr_g");DRF[tt].inf[g]={n:nt,at:nowT()}}toast("Chiamata registrata")}
+  else if(a==="drfdel"){if(!UI.admin)return;var q=v.split(":"),R=DRF[+q[0]];if(R){if(q[1]==="jolly")R.jolly.splice(+q[2],1);else delete R.inf[q[2]]}}
+  else if(a==="newsadd"){if(!UI.admin)return;var ti=val("nw_t").trim(),tx=val("nw_x").trim();if(!ti){toast("Scrivi il titolo");return}NEWS.unshift({t:ti,x:tx,at:nowT(),by:(UI.user&&UI.user.name)||"organizzatore"})}
+  else if(a==="newsdel"){if(!UI.admin)return;NEWS.splice(+v,1)}
   else if(a==="sort"){if(UI.sSort===v)UI.sDir=-UI.sDir;else{UI.sSort=v;UI.sDir=-1}}
   else if(a==="cmd"){UI.cmd=id}
   else if(a==="srange"){UI.sR=+v}
@@ -1215,9 +1252,9 @@ function route(){var h=location.hash.replace("#","");UI.tab=VIEWS[h]&&(UI.admin|
 var CFG=window.FANTA_CFG||{},SB=null,SYN={on:false,last:{},busy:false,timer:null,ready:false};
 function ju(o){return JSON.parse(JSON.stringify(o===undefined?null:o))}
 function leagueOut(){var pr=[];PL.forEach(function(p){if(p.role0!==undefined&&p.role!==p.role0)pr.push([p.id,p.role])});
-  return {O:ju(O),rolelog:ju(ROLELOG),roles:pr,alb:ju(ALBO),names:TEAMS.map(function(t){return t.n})}}
+  return {O:ju(O),rolelog:ju(ROLELOG),roles:pr,alb:ju(ALBO),names:TEAMS.map(function(t){return t.n}),news:ju(NEWS),drf:ju(DRF)}}
 function leagueIn(d){if(!d)return;if(d.O)Object.keys(d.O).forEach(function(k){O[k]=d.O[k]});if(d.rolelog)ROLELOG=d.rolelog;
-  (d.roles||[]).forEach(function(r){if(PL[r[0]])PL[r[0]].role=r[1]});if(d.alb)ALBO=d.alb;
+  (d.roles||[]).forEach(function(r){if(PL[r[0]])PL[r[0]].role=r[1]});if(d.alb)ALBO=d.alb;if(d.news)NEWS=d.news;if(d.drf)DRF=d.drf;
   (d.names||[]).forEach(function(n,i){if(TEAMS[i]&&n)TEAMS[i].n=n})}
 function teamOut(t){return {prof:ju(TEAMS[t].prof),n:TEAMS[t].n,lu:ju(NEXTLU[t]),sent:ju(SENT[t]||null),log:ju(LULOG[t]||null)}}
 function teamIn(t,d){if(!d||!TEAMS[t])return;if(d.prof)TEAMS[t].prof=d.prof;if(d.n)TEAMS[t].n=d.n;if(d.lu)NEXTLU[t]=d.lu;if(d.sent)SENT[t]=d.sent;if(d.log)LULOG[t]=d.log}
